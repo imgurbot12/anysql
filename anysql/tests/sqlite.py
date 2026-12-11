@@ -131,29 +131,25 @@ class AsyncSqliteTests(IsolatedAsyncioTestCase):
         """
         dob = datetime.now() - timedelta(days=365 * 50)
         bob = (1, 'Bob', 'Jones', dob.isoformat(' '))
-        def func1(conn, _):
-            conn.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
-        await self.db.transaction(func1)
+        async with self.db.transaction():
+            await self.db.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
         rec = await self.db.fetch_all('SELECT * FROM People')
         self.assertListEqual(rec, [bob])
 
         await self.db.execute('DELETE FROM People');
-        def func2(conn, tx):
-            conn.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
-            tx.rollback()
-        await self.db.transaction(func2)
+        async with self.db.transaction() as tr:
+            await self.db.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
+            await tr.rollback()
         rec = await self.db.fetch_all('SELECT * FROM People')
         self.assertListEqual(rec, [])
 
-        def func3(conn, _):
-            conn.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
-        await self.db.transaction(func3, force_rollback=True)
+        async with self.db.transaction(force_rollback=True) as tr:
+            await self.db.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
         rec = await self.db.fetch_all('SELECT * FROM People')
         self.assertListEqual(rec, [])
 
-        def func4(conn, tx):
-            conn.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
-            tx.commit()
-        await self.db.transaction(func4, force_rollback=True)
+        async with self.db.transaction(force_rollback=True) as tr:
+            await self.db.execute('INSERT INTO People VALUES (?, ?, ?, ?)', bob)
+            await tr.commit()
         rec = await self.db.fetch_all('SELECT * FROM People')
         self.assertListEqual(rec, [bob])

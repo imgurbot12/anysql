@@ -6,8 +6,8 @@ import functools
 import threading
 import importlib
 import contextvars
-from typing import Any, Generator, List, Sequence, Optional, Callable
-from typing_extensions import Self
+from typing import Any, Generator, List, Sequence, Optional, Callable, TypeVar
+from typing_extensions import ParamSpec, Self
 
 from .uri import DatabaseURI
 from .escape import mogrify, prepare
@@ -21,6 +21,9 @@ __all__ = [
     'Connection',
     'Transaction'
 ]
+
+P = ParamSpec('P')
+R = TypeVar('R')
 
 #: core logging instance
 logger = logging.getLogger('anysql')
@@ -71,7 +74,7 @@ class Database:
         self.uri              = DatabaseURI(uri)
         self.backend          = get_backend(self.uri, kwargs)
         self.connected        = False
-        self.context          = contextvars.ContextVar("connection_context")
+        self.context          = contextvars.ContextVar('connection_context')
         self.cache_statements = cache_statements
 
     def __enter__(self) -> Self:
@@ -206,6 +209,13 @@ class Connection:
             if self.conn_count == 0:
                 self.backend.release()
 
+    def _is_acquired(self) -> bool:
+        """
+        Check if connection is released or in use
+        """
+        with self.conn_lock:
+            return self.conn_count > 0
+
     def fetch_one(self, query: Stmt, values: Args = None) -> Optional[Record]:
         """
         Fetch a single record matching the given SQL statement
@@ -237,7 +247,7 @@ class Connection:
 
     def execute_many(self, query: Stmt, values: Sequence[Args]):
         """
-        Execute the sql statement with multiple sets of values
+        Execute the SQL statement with multiple sets of values
         """
         query = prepare(query)
         for vset in values:
@@ -292,7 +302,7 @@ class Transaction:
         if self.transaction:
             func()
 
-    def __call__(self, func: Callable):
+    def __call__(self, func: Callable[P, R]) -> Callable[P, R]:
         """
         Allow for `@database.transaction()` decorator
         """
@@ -302,7 +312,7 @@ class Transaction:
                 return func(*args, **kwargs)
         return wrapper
 
-    def start(self):
+    def start(self) -> Self:
         """
         Start transaction and update internal trackers
         """
@@ -315,7 +325,7 @@ class Transaction:
             self.connection.tran_stack.append(self)
         return self
 
-    def commit(self):
+    def commit(self) -> None:
         """
         Commit current transaction and update internal trackers
         """
@@ -328,7 +338,7 @@ class Transaction:
             self.connection.__exit__()
             self.transaction = None
 
-    def rollback(self):
+    def rollback(self) -> None:
         """
         Roll-back current transaction and update internal trackers
         """
