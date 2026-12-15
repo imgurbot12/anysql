@@ -60,20 +60,24 @@ class DbTests(TestCase):
         """
         dob = datetime.now().replace(microsecond=0) - timedelta(days=365 * 50)
         billy = (1, 'Billy', 'Smith', dob if self.datetime else dob.isoformat(' '))
+        bob   = (2, 'Bob', 'Jones', dob if self.datetime else dob.isoformat(' '))
 
         rec = self.db.fetch_all('SELECT * FROM Testing')
         self.assertListEqual(rec, [])
 
-        self.db.execute('INSERT INTO Testing VALUES (?, ?, ?, ?)', billy)
+        self.db.execute_many('INSERT INTO Testing VALUES (?, ?, ?, ?)', [billy, bob])
         rec = self.db.fetch_all('SELECT * FROM Testing')
-        self.assertListEqual(rec, [billy])
+        self.assertListEqual(rec, [billy, bob])
 
-        c1 = self.db.execute('UPDATE Testing SET PersonId=2 WHERE PersonId=1')
-        c2 = self.db.execute('UPDATE Testing SET PersonId=2 WHERE PersonId=1')
+        rec = list(self.db.fetch_yield('SELECT * FROM Testing'))
+        self.assertListEqual(rec, [billy, bob])
+
+        c1 = self.db.execute('UPDATE Testing SET PersonId=3 WHERE PersonId=1')
+        c2 = self.db.execute('UPDATE Testing SET PersonId=3 WHERE PersonId=1')
         self.assertEqual(c1, 1)
         self.assertEqual(c2, 0)
-        rec = self.db.fetch_all('SELECT * FROM Testing')
-        self.assertListEqual(rec, [(2, *billy[1:])])
+        rec = self.db.fetch_all('SELECT * FROM Testing ORDER BY PersonId')
+        self.assertListEqual(rec, [bob, (3, *billy[1:])])
 
         self.db.execute('DELETE FROM Testing');
         rec = self.db.fetch_all('SELECT * FROM Testing')
@@ -127,22 +131,28 @@ class AsyncDbTests(IsolatedAsyncioTestCase):
         """
         Ensure basic CRUD works as intended
         """
-        dob = datetime.now().replace(microsecond=0) - timedelta(days=365 * 50)
+        dob   = datetime.now().replace(microsecond=0) - timedelta(days=365 * 50)
         billy = (1, 'Billy', 'Smith', dob if self.datetime else dob.isoformat(' '))
+        bob   = (2, 'Bob', 'Jones', dob if self.datetime else dob.isoformat(' '))
 
         rec = await self.db.fetch_all('SELECT * FROM Testing')
         self.assertListEqual(rec, [])
 
-        await self.db.execute('INSERT INTO Testing VALUES (?, ?, ?, ?)', billy)
+        await self.db.execute_many('INSERT INTO Testing VALUES (?, ?, ?, ?)', [billy, bob])
         rec = await self.db.fetch_all('SELECT * FROM Testing')
-        self.assertListEqual(rec, [billy])
+        self.assertListEqual(rec, [billy, bob])
 
-        c1 = await self.db.execute('UPDATE Testing SET PersonId=2 WHERE PersonId=1')
-        c2 = await self.db.execute('UPDATE Testing SET PersonId=2 WHERE PersonId=1')
+        rec = []
+        async for record in self.db.fetch_yield('SELECT * FROM Testing'):
+            rec.append(record)
+        self.assertListEqual(rec, [billy, bob])
+
+        c1 = await self.db.execute('UPDATE Testing SET PersonId=3 WHERE PersonId=1')
+        c2 = await self.db.execute('UPDATE Testing SET PersonId=3 WHERE PersonId=1')
         self.assertEqual(c1, 1)
         self.assertEqual(c2, 0)
-        rec = await self.db.fetch_all('SELECT * FROM Testing')
-        self.assertListEqual(rec, [(2, *billy[1:])])
+        rec = await self.db.fetch_all('SELECT * FROM Testing ORDER BY PersonId')
+        self.assertListEqual(rec, [bob, (3, *billy[1:])])
 
         await self.db.execute('DELETE FROM Testing');
         rec = await self.db.fetch_all('SELECT * FROM Testing')
