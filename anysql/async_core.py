@@ -160,11 +160,10 @@ class AsyncConnection:
     ):
         self.conn  = conn
         self.queue = queue.SimpleQueue()
-        self.pool  = pool or ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix='anysql_conn_')
-        self.loop = loop or asyncio.get_running_loop()
-        self.task = None
-        self.lock = threading.Lock()
+        self.pool  = pool or None
+        self.loop  = loop or asyncio.get_running_loop()
+        self.task  = None
+        self.lock  = threading.Lock()
 
     async def __aenter__(self) -> Self:
         await self._run(self.conn.__enter__)
