@@ -13,7 +13,6 @@ from .. import AsyncDatabase, Database
 __all__ = ['INIT', 'DEINIT', 'DbTests', 'AsyncDatabase', 'db_closed']
 
 INIT = """
-DROP TABLE IF EXISTS Testing;
 CREATE TABLE Testing (
     PersonId  INT,
     Firstname VARCHAR(100),
