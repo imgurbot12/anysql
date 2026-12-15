@@ -165,6 +165,13 @@ class Database:
         with self.connection() as conn:
             return conn.execute_many(query, values)
 
+    def execute_script(self, script: Stmt) -> List[int]:
+        """
+        Execute all statements contained within the given script
+        """
+        with self.connection() as conn:
+            return conn.execute_script(script)
+
     def transaction(self, force_rollback: bool = False, **options) -> 'Transaction':
         """
         Generate transaction and return controls with the given settings
@@ -253,6 +260,16 @@ class Connection:
         for vset in values:
             stmt = mogrify(query, vset, self.cache_statements)
             self.backend.execute(stmt)
+
+    def execute_script(self, script: Stmt) -> List[int]:
+        """
+        Execute all statements contained within the given script
+        """
+        results = []
+        for query in (s.strip() for s in script.split(';')):
+            if query:
+                results.append(self.execute(query))
+        return results
 
     def transaction(self, force_rollback: bool = False, **options) -> 'Transaction':
         """

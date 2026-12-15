@@ -100,13 +100,15 @@ class AsyncDatabase:
         """
         Fetch a single record matching the given SQL statement
         """
-        return await self._run_thread(self.db.fetch_one, query, values)
+        async with self.connection() as conn:
+            return await conn.fetch_one(query, values)
 
     async def fetch_all(self, query: Stmt, values: Args = None) -> List[Record]:
         """
         Fetch all the records matching the given SQL statement
         """
-        return await self._run_thread(self.db.fetch_all, query, values)
+        async with self.connection() as conn:
+            return await conn.fetch_all(query, values)
 
     async def fetch_yield(self,
         query: Stmt, values: Args = None) -> AsyncGenerator[Record, None]:
@@ -121,13 +123,20 @@ class AsyncDatabase:
         """
         Execute the SQL statement once with the given values
         """
-        return await self._run_thread(self.db.execute, query, values)
+        async with self.connection() as conn:
+            return await conn.execute(query, values)
 
     async def execute_many(self, query: Stmt, values: Sequence[Args]) -> None:
         """
         Execute the SQL statement with multiple sets of values
         """
         return await self._run_thread(self.db.execute_many, query, values)
+
+    async def execute_script(self, script: Stmt) -> List[int]:
+        """
+        Execute all statements contained within the given script
+        """
+        return await self._run_thread(self.db.execute_script, script)
 
     def transaction(self,
         force_rollback: bool = False, **options) -> 'AsyncTransaction':
@@ -205,6 +214,12 @@ class AsyncConnection:
         Execute the SQL statement with multiple sets of values
         """
         await self._run(self.conn.execute_many, query, values)
+
+    async def execute_script(self, script: Stmt) -> List[int]:
+        """
+        Execute all statements contained within the given script
+        """
+        return await self._run(self.conn.execute_script, script)
 
     def transaction(self,
         force_rollback: bool = False, **options) -> 'AsyncTransaction':
