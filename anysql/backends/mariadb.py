@@ -218,7 +218,7 @@ class MariaDatabase(IDatabase):
         logger.debug(f'disconecting from {self.uri.obscure_password}')
         if self.pool is None:
             raise ConnectionError('MariaDB not connected')
-        # self.pool.drain()
+        self.pool.drain()
         self.pool = None
 
     def connection(self) -> IConnection:
