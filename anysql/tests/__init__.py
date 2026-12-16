@@ -7,6 +7,8 @@ from .. import AsyncDatabase, Database
 __all__ = [
     'EscapeTests',
     'MysqlTests',
+    'MariaTests',
+    'AsyncMariaTests',
     'AsyncMysqlTests',
     'PostgresTests',
     'AsyncPostgresTests',
@@ -16,6 +18,7 @@ __all__ = [
 
 #** Imports **#
 from .escape import EscapeTests
+from .mariadb import MariaTests, AsyncMariaTests
 from .mysql import MysqlTests, AsyncMysqlTests
 from .postgres import PostgresTests, AsyncPostgresTests
 from .sqlite import SqliteTests, AsyncSqliteTests

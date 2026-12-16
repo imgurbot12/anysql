@@ -31,6 +31,7 @@ logger = logging.getLogger('anysql')
 #: supported backends registry
 BACKENDS = {
     'mysql':    ('anysql.backends.pymysql', 'MysqlDatabase'),
+    'mariadb':  ('anysql.backends.mariadb', 'MariaDatabase'),
     'sqlite':   ('anysql.backends.sqlite', 'SqliteDatabase'),
     'postgres': ('anysql.backends.postgres', 'PostgresDatabase'),
 }
@@ -351,9 +352,11 @@ class Transaction:
         with self.connection.tran_lock:
             last = self.connection.tran_stack.pop()
             assert last is self, 'invalid transaction stack'
-            self.transaction.commit()
-            self.connection.__exit__()
-            self.transaction = None
+            try:
+                self.transaction.commit()
+            finally:
+                self.connection.__exit__()
+                self.transaction = None
 
     def rollback(self) -> None:
         """
@@ -364,9 +367,11 @@ class Transaction:
         with self.connection.tran_lock:
             last = self.connection.tran_stack.pop()
             assert last is self, 'invalid transaction stack'
-            self.transaction.rollback()
-            self.connection.__exit__()
-            self.transaction = None
+            try:
+                self.transaction.rollback()
+            finally:
+                self.connection.__exit__()
+                self.transaction = None
 
 #** Imports **#
 from .async_core import AsyncDatabase
