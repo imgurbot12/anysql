@@ -4,64 +4,76 @@ Testing API Server For SQL-Injection
 import sys
 sys.path.insert(0, '../')
 
-from anysql import Database
+from contextlib import asynccontextmanager
+
+from anysql import AsyncDatabase
 from anysql.escape import mogrify
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import APIRouter, FastAPI, Request, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi_extras.session import SessionMiddleware
 
 #** Variables **#
 
-app = FastAPI()
-app.add_middleware(SessionMiddleware)
+router = APIRouter()
 
-db = Database('sqlite://:memory:')
-# db = Database('mysql://testuser:password@192.168.0.37/test')
-# db = Database('postgres://testuser@192.168.0.37/test')
+# db = AsyncDatabase('sqlite://:memory:')
+db = AsyncDatabase('mysql://test-user:test-password@localhost/test')
+# db = AsyncDatabase('postgres://test-user:test-password@localhost/test')
 
 #** Routes **#
 
-@app.get('/')
-def home(req: Request):
-    """notify login status"""
+@router.get('/')
+async def home(req: Request):
+    """
+    Notify login status
+    """
     user = req.session.get('user')
     if user is not None:
         return f'You are logged in as {user!r}'
     return 'You are NOT logged in'
 
-@app.get('/login')
-def login(req: Request, username: str, password: str):
-    """check login w/ username and password"""
+@router.get('/login')
+async def login(req: Request, username: str, password: str):
+    """
+    Check login with username and password
+    """
     sql = 'SELECT id FROM Users WHERE username=? AND password=?'
-    row = db.fetch_one(sql, (username, password))
+    row = await db.fetch_one(sql, (username, password))
     if row is not None:
         req.session['user'] = username
         return RedirectResponse('/', status_code=303)
-    raise HTTPException(401, 
+    raise HTTPException(401,
         f'Login Failure. Invalid Usernamee and Password: {username!r}')
 
-@app.get('/logout')
-def logout(req: Request):
-    """logout if logged in"""
+@router.get('/logout')
+async def logout(req: Request):
+    """
+    Logout if logged in
+    """
     if 'user' in req.session:
         del req.session['user']
         return 'You have logged out!'
     return 'You are NOT logged in!'
 
-@app.on_event('startup')
-def starup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     print('db connecting')
-    db.connect()
-    db.execute('CREATE TABLE Users (id INTEGER PRIMARY KEY, username VARCHAR(25), password VARCHAR(50))')
-    db.execute('INSERT INTO Users VALUES (?, ?, ?)', (1, 'admin', 'admin'))
-
-@app.on_event('shutdown')
-def shutdown():
+    await db.connect()
+    await db.execute('DROP TABLE IF EXISTS Users')
+    await db.execute('CREATE TABLE Users (id INTEGER PRIMARY KEY, username VARCHAR(25), password VARCHAR(50))')
+    await db.execute('INSERT INTO Users VALUES (?, ?, ?)', (1, 'admin', 'admin'))
+    yield
     print('db disconnecting')
-    db.disconnect()
+    await db.disconnect()
+
 
 #** Init **#
 if __name__ == '__main__':
     import uvicorn
+
+    app = FastAPI(lifespan=lifespan)
+    app.include_router(router)
+    app.add_middleware(SessionMiddleware)
+
     uvicorn.run(app)
