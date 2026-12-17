@@ -1,6 +1,7 @@
 """
 Threaded SQLite Implementation
 """
+import sys
 import queue
 import logging
 import sqlite3
@@ -290,6 +291,10 @@ class SqliteDatabase(IDatabase):
 
     def __init__(self, uri: DatabaseURI, **kwargs: Any):
         kwargs.setdefault('isolation_level', None)
+        if kwargs.get('autocommit') is True \
+            and sys.version_info.major == 3 \
+            and sys.version_info.minor < 12:
+            kwargs.pop('autocommit', None)
         url       = str(uri).split('//', 1)[-1]
         self.uri  = uri
         self.db   = Database(lambda: sqlite3.connect(url, **kwargs))

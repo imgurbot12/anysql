@@ -1,12 +1,17 @@
 """
 Threaded PyMySQL Implementation
 """
+import os
 import getpass
 import logging
 from typing import Generator, Optional, List
 
 import pypool
-import pymysql
+
+try:
+    import MySQLdb as pymysql
+except ImportError:
+    import pymysql
 
 from . import Timeout, setdefault
 from ..uri import DatabaseURI
@@ -51,8 +56,12 @@ class ConnPool:
         if isinstance(ssl, str):
             ssl = ssl.lower()
             self.uri.options['ssl'] = {'true': True, 'false': False}[ssl]
+        hostname = '127.0.0.1' \
+            if self.uri.hostname == 'localhost' \
+            and not os.path.exists('/run/mysqld/mysqld.sock') else \
+            self.uri.hostname
         return RawConn(
-            host=self.uri.hostname,
+            host=hostname,
             port=self.uri.port or 3306,
             user=self.uri.username or getpass.getuser(),
             password=self.uri.password or '',

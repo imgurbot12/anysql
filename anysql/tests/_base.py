@@ -44,9 +44,9 @@ class DbTests(TestCase):
     init:     ClassVar[str]  = INIT
     deinit:   ClassVar[str]  = DEINIT
 
-    date_of_birth: datetime
-    billy:         Tuple[int, str, str, Union[datetime, str]]
-    bob:           Tuple[int, str, str, Union[datetime, str]]
+    date_of_birth: 'datetime'
+    billy:         Tuple[int, str, str, Union['datetime', str]]
+    bob:           Tuple[int, str, str, Union['datetime', str]]
 
     def setUp(self) -> None:
         self.db = Database(self.address)
@@ -261,9 +261,9 @@ class AsyncDbTests(IsolatedAsyncioTestCase):
     init:     ClassVar[str]  = INIT
     deinit:   ClassVar[str]  = DEINIT
 
-    date_of_birth: datetime
-    billy:         Tuple[int, str, str, Union[datetime, str]]
-    bob:           Tuple[int, str, str, Union[datetime, str]]
+    date_of_birth: 'datetime'
+    billy:         Tuple[int, str, str, Union['datetime', str]]
+    bob:           Tuple[int, str, str, Union['datetime', str]]
 
     async def asyncSetUp(self) -> None:
         self.db = AsyncDatabase(self.address)
