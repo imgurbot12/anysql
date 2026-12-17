@@ -1,5 +1,10 @@
-AnySQL
--------
+## AnySQL
+
+[![PyPI version](https://img.shields.io/pypi/v/anysql?style=for-the-badge)](https://pypi.org/project/anysql/)
+[![Python versions](https://img.shields.io/pypi/pyversions/anysql?style=for-the-badge)](https://pypi.org/project/anysql/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://github.com/imgurbot12/anysql/blob/master/LICENSE)
+[![Made with Love](https://img.shields.io/badge/built%20with-%E2%99%A5-orange?style=for-the-badge)](https://github.com/imgurbot12/anysql)
+
 Lightweight, Thread-Safe, Version-Agnostic, SQL Client Implementation
 inspired by [encode/databases](https://github.com/encode/databases)
 
