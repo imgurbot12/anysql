@@ -15,6 +15,7 @@ inspired by [encode/databases](https://github.com/encode/databases)
 ```bash
 $ pip install anysql           # plain install
 $ pip install anysql[mysql]    # install with mysql driver
+$ pip install anysql[mariadb]  # install with mariadb driver
 $ pip install anysql[postgres] # install with postgres driver
 ```
 

@@ -31,6 +31,7 @@ classifiers = [
 
 [project.optional-dependencies]
 mysql    = ["pymysql>=1.1.1"]
+mariadb  = ["mariadb>=1.1.14"]
 postgres = ["psycopg2-binary>=2.9.9"]
 
 [project.urls]
